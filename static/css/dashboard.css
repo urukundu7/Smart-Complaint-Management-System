@@ -1,0 +1,430 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+body {
+    display: flex;
+    background: #f4f7fc;
+    margin: 0;
+    padding-bottom: 40px;
+    overflow-x: auto;
+    min-height: 100vh;
+}
+
+/* ===========================
+        SIDEBAR
+=========================== */
+
+.sidebar {
+    width: 224px;
+    height: 100vh;
+    overflow-y: auto;
+    background: #0f172a;
+    color: white;
+    position: fixed;
+    left: 0;
+    top: 0;
+    padding: 30px 15px;
+    margin: 0;
+}
+
+.sidebar h2 {
+    text-align: center;
+    margin-bottom: 40px;
+    color: #38bdf8;
+}
+
+.sidebar ul {
+    list-style: none;
+}
+
+.sidebar ul li {
+    margin: 20px 0;
+}
+
+.sidebar ul li a {
+    color: white;
+    text-decoration: none;
+    display: block;
+    padding: 12px 15px;
+    border-radius: 10px;
+    transition: 0.3s;
+    font-size: 17px;
+}
+
+.sidebar ul li a:hover {
+    background: #2563eb;
+    white-space: nowrap;
+}
+
+.sidebar i {
+    margin-right: 7px;
+}
+
+/* ===========================
+        MAIN CONTENT
+=========================== */
+
+.main {
+    flex: 1;
+    margin-left: 224px;
+    width: calc(100% - 224px);
+    padding: 10px;
+    overflow-x: auto;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 15px;
+    padding: 0;
+}
+
+.topbar h1 span {
+    display: block;
+}
+
+.menu-btn {
+    margin-right: 15px;
+}
+
+.topbar h1 {
+    color: #0f172a;
+    margin-left: 20px;
+    font-size: 27px;
+    margin: 0;
+    line-height: 1.3;
+}
+
+/* ===========================
+        CARDS
+=========================== */
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 20px;
+}
+
+.card {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-6px);
+}
+
+.card i {
+    font-size: 40px;
+    color: #2563eb;
+    margin-bottom: 15px;
+}
+
+.card h2 {
+    font-size: 28px;
+    color: #0f172a;
+}
+
+.card p {
+    color: #666;
+    margin-top: 10px;
+}
+
+table {
+    margin: 20px 0;
+    width: 100%;
+    background: white;
+    border-collapse: collapse;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8);
+    table-layout: auto;
+    margin-top: 10px;
+}
+
+th {
+    background: #2563eb;
+    color: white;
+    padding: 15px;
+    font-size: 18px;
+}
+
+td {
+    padding: 15px;
+    border-bottom: 1px solid #eee;
+    white-space: normal;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-word;
+
+}
+
+tr:hover {
+    background: #f8f9ff;
+}
+
+table td a {
+    text-decoration: none;
+    color: #1e3a8a;
+    font-weight: 600;
+}
+
+table td a:hover {
+    color: #2563eb;
+}
+
+.main h2 {
+    margin-top: 35px;
+    margin-bottom: 15px;
+    color: #0f172a;
+}
+
+#urukundu {
+    font-family: 'Poppins', sans-serif;
+    margin-bottom: 10px;
+    color: #0f172a;
+    margin-left: 20px;
+    font-size: 25px;
+    font-weight: bold;
+    margin-top: 1rem;
+}
+
+.action-btn {
+    display: inline-block;
+    text-decoration: none;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 5px;
+    font-size: 14px;
+    margin-right: 5px;
+    margin-bottom: 5px;
+}
+
+.start-btn {
+    background: orange;
+}
+
+.resolve-btn {
+    background: green;
+}
+
+.edit-btn {
+    background: #007bff;
+}
+
+.delete-btn {
+    background: red;
+}
+
+/* Search Section */
+.search-box {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.search-box input {
+    width: 250px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    outline: none;
+}
+
+.search-box select {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.search-box button {
+    padding: 10px 20px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.search-box button:hover {
+    background: #1d4ed8;
+}
+
+th:nth-child(1),
+td:nth-child(1) {
+    width: 120px;
+}
+
+th:nth-child(2),
+td:nth-child(2) {
+    width: 27%;
+}
+
+th:nth-child(3),
+td:nth-child(3) {
+    width: 12%;
+}
+
+th:nth-child(4),
+td:nth-child(4) {
+    width: 15%;
+}
+
+th:nth-child(5),
+td:nth-child(5) {
+    width: 11%;
+    text-align: center;
+}
+
+
+th:nth-child(6),
+td:nth-child(6) {
+    width: 10%;
+}
+
+td:last-child {
+    white-space: nowrap;
+    min-width: 200px;
+}
+
+.action-btn {
+    display: inline-block;
+    margin: 3px;
+}
+
+td img {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.menu-btn {
+    display: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #2563eb;
+}
+
+@media (max-width:768px) {
+
+    .search-box select,
+    .search-box button {
+        flex: 1;
+    }
+
+    .menu-btn {
+        display: block;
+    }
+
+    .sidebar {
+        position: fixed;
+        left: -250px;
+        top: 0;
+        width: 250px;
+        height: 100vh;
+        transition: 0.3s;
+        z-index: 1000;
+    }
+
+    .sidebar.active {
+        left: 0;
+    }
+
+    .main {
+        margin-left: 0;
+        width: 100%;
+        padding: 14px 10px 20px;
+        overflow-x: auto;
+    }
+
+    .topbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .topbar h1 {
+        font-size: 28px;
+        margin: 0;
+    }
+
+    .topbar h1 span {
+        display: block;
+    }
+
+    .search-box {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .search-box input,
+    .search-box select,
+    .search-box button {
+        width: 100%;
+    }
+
+}
+
+.table-container {
+    width: 100%;
+    overflow-x: auto;
+}
+
+@media(max-width:768px) {
+    table {
+        min-width: 900px;
+    }
+}
+
+/* Mobile Complaint Cards */
+
+.mobile-complaints {
+    display: none;
+}
+
+.complaint-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 15px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    height: auto;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.complaint-card h3 {
+    color: #2563eb;
+    margin-bottom: 10px;
+}
+
+.complaint-card p {
+    margin: 6px 0;
+    color: #444;
+}
+
+@media (max-width:768px) {
+
+    .table-container {
+        display: none;
+    }
+
+    .mobile-complaints {
+        display: block;
+    }
+
+}

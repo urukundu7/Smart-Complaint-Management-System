@@ -1,0 +1,7 @@
+.env
+scms.db
+__pycache__/
+venv/
+.venv/
+.vscode/
+static/uploads/

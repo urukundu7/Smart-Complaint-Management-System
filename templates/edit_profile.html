@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Edit Profile</title>
+</head>
+ <link rel="stylesheet" href="{{ url_for('static', filename='css/edit_profile.css') }}">
+
+<body>
+
+    <h1>Edit Profile</h1>
+    <form action="/edit-profile" method="POST" enctype="multipart/form-data">
+
+    <label>Full Name</label><br>
+    <input type="text" name="fullname" value="{{ user[0] }}"><br><br>
+
+    <label>Email</label><br>
+    <input type="email" name="email" value="{{ user[1] }}"><br><br>
+
+    <label>Phone</label><br>
+    <input type="text" name="phone" value="{{ user[2] }}"><br><br>
+
+    <label>Profile Photo</label><br>
+    <input type="file" name="photo"><br><br>
+
+    <button type="submit">Update Profile</button>
+
+    </form>
+
+</body>
+
+</html>

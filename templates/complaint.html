@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>New Complaint | Smart CMS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/complaint.css') }}">
+
+</head>
+
+<body>
+
+    <div class="container">
+
+        <div class="left">
+
+            <img src="/static/images/Signing a contract-rafiki.svg" alt="Complaint">
+
+        </div>
+
+        <div class="right">
+
+            <h1>📝 Register Your Complaint</h1>
+
+            <p>Please fill all details correctly.</p>
+
+            <form action="/complaint" method="POST" enctype="multipart/form-data">
+
+                <div class="input-box">
+
+                    <i class="fa-solid fa-file-lines"></i>
+
+                    <input type="text" name="title" placeholder="Complaint Title" required>
+
+                </div>
+
+                <div class="input-box">
+
+                    <i class="fa-solid fa-layer-group"></i>
+
+                    <select name="category" required>
+
+                        <option value="">Select Category</option>
+
+                        <option>Electricity</option>
+
+                        <option>Water Supply</option>
+
+                        <option>Road Damage</option>
+
+                        <option>Garbage</option>
+
+                        <option>Internet</option>
+
+                        <option>Street Light</option>
+
+                        <option>Others</option>
+
+                    </select>
+
+                </div>
+
+                <div class="input-box">
+
+                    <i class="fa-solid fa-location-dot"></i>
+
+                    <input type="text" name="location" placeholder="Complaint Location" required>
+
+                </div>
+
+                <div class="input-box">
+
+                    <textarea name="description" placeholder="Describe your complaint..." required></textarea>
+                </div>
+
+                <div class="input-box">
+                    <i class="fa-solid fa-image"></i>
+                    <input type="file" name="photo" accept="image/*">
+                </div>
+
+                <button type="submit">
+
+                    Submit Complaint
+
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>

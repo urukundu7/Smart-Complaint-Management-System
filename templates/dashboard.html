@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard | Smart CMS</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+
+</head>
+
+<body>
+
+    <div class="sidebar">
+
+        <h2>🛡 Smart CMS</h2>
+
+        <ul>
+
+            <li><a href="#"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+
+            <li><a href="/complaint"><i class="fa-solid fa-plus"></i> New Complaint</a></li>
+
+            <li><a href="/my-complaints"><i class="fa-solid fa-list"></i> My Complaints</a></li>
+
+            <li><a href="/profile"><i class="fa-solid fa-user"></i> Profile</a></li>
+
+            <li><a href="/logout" class="logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+
+        </ul>
+
+    </div>
+
+    <div class="main">
+
+        <div class="topbar">
+
+            <i class="fa-solid fa-bars menu-btn"></i>
+            <h1>Welcome,
+                <span> {{ session['fullname'] }}👋</span>
+            </h1>
+
+        </div>
+
+        <div class="cards">
+
+            <div class="card">
+                <i class="fa-solid fa-file-circle-plus"></i>
+                <h2>{{total}}</h2>
+                <p>Total Complaints</p>
+            </div>
+
+            <div class="card">
+                <i class="fa-solid fa-clock"></i>
+                <h2>{{ pending }}</h2>
+                <p>Pending</p>
+            </div>
+
+            <div class="card">
+                <i class="fa-solid fa-spinner"></i>
+                <h2>{{ progress }}</h2>
+                <p>In Progress</p>
+            </div>
+
+            <div class="card">
+                <i class="fa-solid fa-circle-check"></i>
+                <h2>{{ resolved }}</h2>
+                <p>Resolved</p>
+            </div>
+
+        </div>
+        <h id="urukundu">My Complaints</h>
+
+        <form action="/dashboard" method="GET">
+            <div class="search-box">
+                <input type="text" name="search" placeholder="Search by Title">
+
+                <select name="status">
+                    <option value="">All</option>
+                    <option value="Pending">Pending</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                </select>
+
+                <button type="submit">Search</button>
+
+            </div>
+        </form>
+        <br>
+
+        <div class="table-container">
+
+            <table>
+                <tr>
+                    <th>Title</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Created At</th>
+                    <th>Photo</th>
+                    <th>Action</th>
+
+                </tr>
+                {% for complaint in complaints %}
+                <tr>
+                    <td><a href="/complaint/{{ complaint[0] }}">{{ complaint[1] }}</a></td>
+                    <td>{{ complaint[2] }}</td>
+                    <td>{{ complaint[3] }}</td>
+                    <td>{{ complaint[4] }}</td>
+                    <td>
+                        {% if complaint[5] %}
+                        <img src="{{ url_for('static', filename='uploads/' + complaint[5]) }}" width="60">
+                        {% else %}
+                        No Image
+                        {% endif %}
+                    </td>
+                    <td style="white-space: nowrap;">
+                        {% if complaint[6] == session['user'] %}
+                        <!-- {% if complaint[3] == "Pending" %}
+                        <a href="/status/{{ complaint[0] }}/In Progress" class="action-btn start-btn">Start</a>
+                        {% elif complaint[3] == "In Progress" %}
+                        <a href="/status/{{ complaint[0] }}/Resolved" class="action-btn resolve-btn">Resolve</a>
+                        {% endif %} -->
+
+                        <a href="/edit/{{ complaint[0] }}" class="action-btn edit-btn">Edit</a>
+                        <a href="/delete/{{ complaint[0] }}" class="action-btn delete-btn">Delete</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+
+            <div class="mobile-complaints">
+
+                {% for complaint in complaints %}
+                <div class="complaint-card">
+
+                    <h3>{{ complaint[1] }}</h3>
+
+                    <p><strong>Description:</strong> {{ complaint[2] }}</p>
+
+                    <p><strong>Status:</strong> {{ complaint[3] }}</p>
+
+                    <p><strong>Created:</strong> {{ complaint[4] }}</p>
+
+                </div>
+                {% endfor %}
+
+            </div>
+
+    </div>
+
+    <script>
+        const menuBtn = document.querySelector(".menu-btn");
+        const sidebar = document.querySelector(".sidebar");
+
+        menuBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            sidebar.classList.toggle("active");
+        });
+
+        document.addEventListener("click", function (e) {
+            if (!sidebar.contains(e.target) && !menuBtn.contains(e.target)) {
+                sidebar.classList.remove("active");
+            }
+        });
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>My Complaints</title>
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/my_complaints.css')}}">
+</head>
+
+<body>
+
+    <h1>My Complaints</h1>
+    <a href="/dashboard" class="back-btn">Back to Dashboard</a>
+    <table cellpadding="10">
+
+    <tr>
+        <th class="id-column">ID</th>
+        <th class="title-column">Title</th>
+        <th class="">Description</th>
+        <th class="status-column">Status</th>
+        <th class="date-column">Date</th>
+    </tr>
+
+    {% for complaint in complaints %}
+
+    <tr>
+        <td>{{ complaint[0] }}</td>
+        <td>{{ complaint[1] }}</td>
+        <td>{{ complaint[2] }}</td>
+        <td>{{ complaint[3] }}</td>
+        <td>{{ complaint[4] }}</td>
+    </tr>
+
+    {% endfor %}
+
+    </table>
+
+</body>
+
+</html>

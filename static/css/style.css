@@ -1,0 +1,422 @@
+/* ===========================
+   GOOGLE FONT
+=========================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+    scroll-behavior:smooth;
+}
+
+body{
+    background:#f5f7fb;
+    color:#333;
+}
+
+/* ===========================
+   NAVBAR
+=========================== */
+
+.navbar{
+    width:100%;
+    background:#0f172a;
+    color:white;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:15px 8%;
+    position:fixed;
+    top:0;
+    left:0;
+    z-index:1000;
+}
+
+.logo h2{
+    color:#38bdf8;
+    font-size:24px;
+}
+
+.nav-links{
+    display:flex;
+    list-style:none;
+}
+
+.nav-links li{
+    margin:0 15px;
+}
+
+.nav-links a{
+    color:white;
+    text-decoration:none;
+    transition:.3s;
+}
+
+.nav-links a:hover{
+    color:#38bdf8;
+}
+
+.buttons{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.buttons a{
+    text-decoration:none;
+    padding:10px 18px;
+    border-radius:8px;
+    margin-left:10px;
+    font-weight:600;
+}
+
+.login-btn{
+    background:#2563eb;
+    color:white;
+}
+
+.register-btn{
+    background:#22c55e;
+    color:white;
+}
+
+.login-btn:hover,
+.register-btn:hover{
+    transform:scale(1.05);
+    transition:.3s;
+}
+
+/* ===========================
+ HERO
+=========================== */
+
+.hero{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:140px 8% 80px;
+    background: #f8fbff;
+}
+
+.hero-text{
+    width:50%;
+}
+
+.hero-text h1{
+    font-size:48px;
+    color:#0f172a;
+    line-height: 1.2;
+}
+
+.hero-text p{
+    margin-top:20px;
+    font-size:18px;
+    line-height:30px;
+    color:#555;
+}
+
+.hero-buttons{
+    margin-top:35px;
+}
+
+.btn1,
+.btn2{
+    text-decoration:none;
+    padding:15px 30px;
+    border-radius:8px;
+    color:white;
+    margin-right:15px;
+    font-weight:bold;
+}
+
+.btn1{
+    background:#22c55e;
+}
+
+.btn2{
+    background:#2563eb;
+}
+
+.hero-image{
+    width:40%;
+}
+
+.hero-image img{
+    width:100%;
+}
+
+/* ===========================
+ COMMON SECTION
+=========================== */
+
+section{
+    padding:80px 8%;
+}
+
+section h2{
+    text-align:center;
+    margin-bottom:40px;
+    color:#0f172a;
+    font-size:35px;
+}
+
+section p{
+    text-align:center;
+    line-height:30px;
+}
+
+/* ===========================
+   CARDS
+=========================== */
+
+.cards{
+    display:flex;
+    justify-content:center;
+    gap:30px;
+    flex-wrap:wrap;
+    margin-top:40px;
+}
+
+.card{
+    background:white;
+    width:280px;
+    padding:30px;
+    border-radius:15px;
+    text-align:center;
+    box-shadow:0 5px 15px rgba(0,0,0,0.1);
+    transition:0.3s;
+}
+
+.card:hover{
+    transform:translateY(-10px);
+    box-shadow:0 10px 25px rgba(0,0,0,0.2);
+}
+
+.card i{
+    font-size:50px;
+    color:#2563eb;
+    margin-bottom:20px;
+}
+
+.card h3{
+    margin-bottom:15px;
+    color:#0f172a;
+}
+
+.card p{
+    color:#555;
+    line-height:25px;
+}
+
+/* ===========================
+   HOW IT WORKS
+=========================== */
+
+#how-it-works{
+    background:#eef4ff;
+}
+
+#how-it-works .card{
+    width:220px;
+}
+
+/* ===========================
+   STATISTICS
+=========================== */
+
+#statistics{
+    background:#0f172a;
+    color:white;
+}
+
+#statistics h2{
+    color:white;
+}
+
+#statistics .card{
+    background:#1e293b;
+    color:white;
+}
+
+#statistics .card h1{
+    font-size:40px;
+    color:#38bdf8;
+    margin-bottom:10px;
+}
+
+#statistics .card p{
+    color:white;
+}
+
+/* ===========================
+   CONTACT
+=========================== */
+
+#contact{
+    background:white;
+    text-align:center;
+}
+
+#contact p{
+    margin:15px 0;
+    font-size:18px;
+}
+
+/* ===========================
+   FOOTER
+=========================== */
+
+footer{
+    background:#0f172a;
+    color:white;
+    text-align:center;
+    padding:40px 20px;
+}
+
+.footer-content h3{
+    color:#38bdf8;
+    margin-bottom:15px;
+}
+
+.footer-content p{
+    margin:10px 0;
+}
+
+.social-icons{
+    margin:20px 0;
+}
+
+.social-icons a{
+    color:white;
+    font-size:24px;
+    margin:0 12px;
+    transition:0.3s;
+}
+
+.social-icons a:hover{
+    color:#38bdf8;
+}
+
+
+.menu-btn{
+    display: none;
+    background: none;
+    border: none;
+    font-size: 28px;
+    color: white;
+    cursor: pointer;
+}
+
+/* ===========================
+   RESPONSIVE DESIGN
+=========================== */
+
+@media(max-width:992px){
+
+     .menu-btn{
+    display: block;
+     }
+
+    .nav-links,
+    .buttons{
+    display: none;
+    }
+
+    .navbar{
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .nav-links{
+        flex-direction:column;
+        text-align:center;
+        margin:20px 0;
+    }
+
+    .nav-links li{
+        margin:10px 0;
+    }
+
+    .hero{
+        flex-direction:column;
+        text-align:center;
+        display: flex;
+    }
+
+    .hero-text{
+        width:100%;
+        order: 1;
+    }
+
+    .hero-text h1{
+        font-size: 40px;
+        line-height: 1.2;
+    }
+
+    .hero-image{
+        width:100%;
+        margin-top:30px auto;
+        display: flex;
+        justify-content: center;
+    }
+
+    .hero-image img{
+        width: 84%;
+        max-width: 340px;
+        height: auto;
+    }
+
+    .cards{
+        flex-direction:column;
+        align-items:center;
+    }
+
+    .card{
+        width:90%;
+    }
+
+    .nav-links.active{
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    text-align: center;
+    margin-top: 15px;
+    }
+
+    .buttons.active{
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    width: 100%;
+    margin-top: 20px;
+   }
+
+   .hero-buttons{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    }
+
+    .hero-buttons a{
+    width: 90%;
+    text-align: center;
+    margin: 0;
+    }
+
+}
+
+/* ===========================
+   BUTTON HOVER EFFECT
+=========================== */
+
+.btn1:hover,
+.btn2:hover,
+.login-btn:hover,
+.register-btn:hover{
+    opacity:0.9;
+    transform:scale(1.05);
+}

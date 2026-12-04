@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Complaint Management System</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header>
+
+        <nav class="navbar">
+
+            <div class="logo">
+                <h2>🛡 Smart CMS</h2>
+            </div>
+
+            <button class="menu-btn">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <ul class="nav-links">
+
+                <li><a href="#">Home</a></li>
+                <li><a href="#about">About</a></li>
+                <li><a href="#services">Services</a></li>
+                <li><a href="#features">Features</a></li>
+                <li><a href="#contact">Contact</a></li>
+
+            </ul>
+
+            <div class="buttons">
+
+                <a href="/login" class="login-btn">Login</a>
+
+                <a href="/register" class="register-btn">Register</a>
+
+            </div>
+
+        </nav>
+
+    </header>
+
+    <section class="hero">
+
+        <div class="hero-text">
+
+            <h1>Welcome to Smart Complaint Management System</h1>
+
+            <p>Your Voice, Our Responsibility.</p>
+
+            <p>
+                Submit complaints online, track status anytime and
+                receive quick updates from the administration.
+            </p>
+
+            <div class="hero-buttons">
+
+                <a href="/register" class="btn1">
+                    Register Now
+                </a>
+
+                <a href="/login" class="btn2">
+                    User Login
+                </a>
+
+                <a href="/admin-login" class="btn2">Admin Login</a>
+
+            </div>
+
+        </div>
+
+
+        <div class="hero-image">
+
+            <img src="/static/images/Design stats-amico.svg" alt="Hero Image">
+
+        </div>
+
+    </section>
+
+    <section id="about">
+
+        <h2>About Our System</h2>
+
+        <p>
+
+            Smart Complaint Management System is a web application
+            that helps users register complaints online, monitor
+            their complaint status, and receive updates without
+            visiting the office. It provides transparency,
+            efficiency and faster complaint resolution.
+
+        </p>
+
+    </section>
+
+    <section id="services">
+
+        <h2>Our Services</h2>
+
+        <div class="cards">
+
+            <div class="card">
+
+                <i class="fa-solid fa-user-plus"></i>
+
+                <h3>User Registration</h3>
+
+                <p>Create your account securely.</p>
+
+            </div>
+
+            <div class="card">
+
+                <i class="fa-solid fa-file-circle-plus"></i>
+
+                <h3>Submit Complaint</h3>
+
+                <p>Submit complaints easily in minutes.</p>
+
+            </div>
+
+            <div class="card">
+
+                <i class="fa-solid fa-chart-line"></i>
+
+                <h3>Track Status</h3>
+
+                <p>Monitor complaint progress anytime.</p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section id="features">
+
+        <h2>Why Choose Us?</h2>
+
+        <div class="cards">
+
+            <div class="card">
+
+                <h3>Secure System</h3>
+
+                <p>Your information is protected.</p>
+
+            </div>
+
+            <div class="card">
+
+                <h3>Fast Service</h3>
+
+                <p>Quick complaint processing.</p>
+
+            </div>
+
+            <div class="card">
+
+                <h3>Easy to Use</h3>
+
+                <p>Simple and user-friendly interface.</p>
+
+            </div>
+
+            <div class="card">
+
+                <h3>24/7 Access</h3>
+
+                <p>Access the system anytime.</p>
+
+            </div>
+
+        </div>
+
+    </section>
+    <section id="how-it-works">
+
+        <h2>How It Works</h2>
+
+        <div class="cards">
+
+            <div class="card">
+                <h3>1. Register</h3>
+                <p>Create your account.</p>
+            </div>
+
+            <div class="card">
+                <h3>2. Login</h3>
+                <p>Login using your email and password.</p>
+            </div>
+
+            <div class="card">
+                <h3>3. Submit Complaint</h3>
+                <p>Fill the complaint form and submit it.</p>
+            </div>
+
+            <div class="card">
+                <h3>4. Admin Review</h3>
+                <p>Admin verifies and processes your complaint.</p>
+            </div>
+
+            <div class="card">
+                <h3>5. Track Status</h3>
+                <p>Check complaint status anytime.</p>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section id="statistics">
+
+        <h2>System Statistics</h2>
+
+        <div class="cards">
+
+            <div class="card">
+                <h1>1000+</h1>
+                <p>Registered Users</p>
+            </div>
+
+            <div class="card">
+                <h1>500+</h1>
+                <p>Complaints Solved</p>
+            </div>
+
+            <div class="card">
+                <h1>98%</h1>
+                <p>Success Rate</p>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section id="contact">
+
+        <h2>Contact Us</h2>
+
+        <p><strong>Email:</strong> sjcetscms@gmail.com</p>
+
+        <p><strong>Phone:</strong> +91 98765 43210</p>
+
+        <p><strong>Address:</strong> Hyderabad, Telangana, India</p>
+
+    </section>
+
+    <footer>
+
+        <div class="footer-content">
+
+            <h3>Syntax Squad</h3>
+
+            <p>Smart Complaint Management System</p>
+
+            <p>Your Voice, Our Responsibility.</p>
+
+            <div class="social-icons">
+
+                <a href="https://www.facebook.com/urukundu.chakali.2025"><i class="fab fa-facebook"></i></a>
+
+                <a href="https://www.instagram.com/urukundu__3994?igsh=MWl1bWQza2VwYWw2Ng=="><i
+                        class="fab fa-instagram"></i></a>
+
+                <a href="#"><i class="fab fa-linkedin"></i></a>
+
+                <a href="https://github.com/urukundu7"><i class="fab fa-github"></i></a>
+
+            </div>
+
+            <br>
+
+            <p>© 2026 Urukundu | All Rights Reserved.</p>
+
+        </div>
+
+    </footer>
+
+</body>
+
+<script>
+    const menuBtn = document.querySelector(".menu-btn");
+    const navLinks = document.querySelector(".nav-links");
+    const buttons = document.querySelector(".buttons");
+
+    menuBtn.addEventListener("click", function (event) {
+
+        event.stopPropagation();
+
+        navLinks.classList.toggle("active");
+        buttons.classList.toggle("active");
+
+    });
+
+    document.addEventListener("click", function (event) {
+
+        if (
+            !navLinks.contains(event.target) &&
+            !buttons.contains(event.target) &&
+            !menuBtn.contains(event.target)
+        ) {
+            navLinks.classList.remove("active");
+            buttons.classList.remove("active");
+        }
+
+    });
+</script>
+
+</html>

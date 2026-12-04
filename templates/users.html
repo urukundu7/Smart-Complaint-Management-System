@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Users</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/users.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+
+<body>
+
+    <div class="mobile-navbar">
+    <button class="menu-btn" onclick="toggleSidebar()">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+
+    <h2>Smart CMS</h2>
+    </div>
+
+   
+    <div class="container">
+
+        <div class="sidebar">
+            <h2>Smart CMS</h2>
+
+            <a href="/admin-dashboard">
+                <i class="fa-solid fa-house"></i> Dashboard
+            </a>
+
+            <a href="/users">
+                <i class="fa-solid fa-users"></i> Users
+            </a>
+
+            <a href="/logout">
+                <i class="fa-solid fa-right-from-bracket"></i> Logout
+            </a>
+        </div>
+        <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+        <div class="content">
+
+
+            <h1>Users Management</h1>
+
+            <div class="user-card">
+                <h3>Total Users</h3>
+                <h2>{{ total_users }}</h2>
+            </div>
+
+            <form method="GET" class="search-form">
+                <input type="text" name="search" placeholder="Search by Name or Email"
+                    value="{{ request.args.get('search','')}}">
+                <button type="submit">Search</button>
+            </form>
+
+            <div class="table-container">
+                <table border="1" cellpadding="10">
+                    <tr>
+                        <th>ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Role</th>
+                        <th>Action</th>
+                    </tr>
+
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user[0] }}</td>
+                        <td>{{ user[1] }}</td>
+                        <td>{{ user[2] }}</td>
+                        <td>{{ user[3] }}</td>
+                        <td>{{ user[4] }}</td>
+                        <td><a href="/delete-user/{{user[0]}}" class="delete-btn">Delete</a></td>
+                    </tr>
+                    {% endfor %}
+
+                </table>
+            </div>
+
+        </div>
+
+    </div>
+  <script>
+function toggleSidebar() {
+    document.querySelector(".sidebar").classList.toggle("active");
+}
+
+document.addEventListener("click", function(event) {
+
+    const sidebar = document.querySelector(".sidebar");
+    const menuBtn = document.querySelector(".menu-btn");
+
+    if (
+        sidebar.classList.contains("active") &&
+        !sidebar.contains(event.target) &&
+        !menuBtn.contains(event.target)
+    ) {
+        sidebar.classList.remove("active");
+    }
+
+});
+</script>
+</body>
+
+</html>

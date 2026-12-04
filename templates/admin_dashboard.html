@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Smart CMS</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_dashboard.css') }}">
+</head>
+
+<body>
+
+    <div class="mobile-navbar">
+
+    <button class="menu-btn" onclick="toggleSidebar()">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+
+    <h2>Smart CMS</h2>
+
+    <button class="profile-btn" onclick="toggleProfile(event)">
+    <i class="fa-solid fa-user-shield"></i>
+    </button>
+
+    <div class="profile-menu" id="profileMenu">
+
+    <a href="/admin-profile">
+    <i class="fa-solid fa-user"></i> Admin
+    </a>
+
+   <!-- <a href="/admin-profile">
+    <i class="fa-solid fa-user-shield"></i> Administrator
+   </a> -->
+
+    <a href="/logout">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </a>
+
+    </div>
+
+    </div>
+
+    <button class="menu-btn" onclick="toggleSidebar()">
+    <i class="fa-solid fa-bars"></i>
+    </button>
+
+    <div class="container">
+
+        <div class="sidebar">
+
+            <h2 class="sidebar-title">Smart CMS</h2>
+
+            <a href="/admin-dashboard"><i class="fa-solid fa-house"></i> Dashboard</a>
+
+            <a href="/users"><i class="fa-solid fa-users"></i> Users</a>
+
+            <a href="/complaints"><i class="fa-solid fa-file-circle-exclamation"></i> Complaints</a>
+
+            <a href="/logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+
+        </div>
+
+        <div class="sidebar-overlay"></div>
+
+        <div class="main-content">
+
+            <h1>Welcome Admin 👨‍💼</h1>
+            <div class="cards">
+
+                <div class="card">
+                    <h2>{{ total_users }}</h2>
+                    <p>Total Users</p>
+                </div>
+
+                <div class="card">
+                    <h2>{{ total_complaints }}</h2>
+                    <p>Total Complaints</p>
+                </div>
+
+                <div class="card">
+                    <h2>{{ pending }}</h2>
+                    <p>Pending</p>
+                </div>
+
+                <div class="card">
+                    <h2>{{ resolved }}</h2>
+                    <p>Resolved</p>
+                </div>
+
+            </div>
+
+            <h2>Complaint Status Chart</h2>
+
+            <img src="{{ url_for('static', filename='chart.png') }}" alt="Complaint Chart" class="chart-image">
+
+            <h2>All Complaints</h2>
+
+            <form method="GET" class="search-box">
+                <input type="text" name="search" placeholder="Search Complaint"
+                    value="{{ request.args.get('search','') }}">
+
+                    <input type="number" name="complaint_id" placeholder="Complaint ID"
+                   value="{{ request.args.get('complaint_id','') }}">
+
+                <select name="status">
+                    <option value="" {% if request.args.get('status')=='' %}selected{% endif %}>All Status</option>
+
+                    <option value="Pending" {% if request.args.get('status')=='Pending' %}selected{% endif %}>Pending
+                    </option>
+
+                    <option value="In Progress" {% if request.args.get('status')=='In Progress' %}selected{% endif %}>In
+                        Progress</option>
+
+                    <option value="Resolved" {% if request.args.get('status')=='Resolved' %}selected{% endif %}>Resolved
+                    </option>
+                </select>
+                <button type="submit">Search</button>
+            </form>
+
+            <table>
+
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Status</th>
+                    <th>Created At</th>
+                    <th>Photo</th>
+                    <th>Action</th>
+                </tr>
+
+                {% for complaint in complaints %}
+                <tr>
+                    <td>{{ complaint[0] }}</td>
+                    <td>{{ complaint[1] }}</td>
+                    <td>{{ complaint[2] }}</td>
+                    <td>{{ complaint[3] }}</td>
+
+                    <td>
+                        {% if complaint[4] %}
+                        <img src="{{ url_for('static', filename='uploads/' + complaint[4]) }}" width="60">
+                        {% else %}
+                        No Image
+                        {% endif %}
+                    </td>
+
+                    <td class="action-buttons">
+
+                        <a href="/complaint/{{ complaint[0] }}" class="view-btn">
+                            <i class="fa-solid fa-eye"></i> View
+                        </a>
+
+                        <!-- <a href="/edit/{{ complaint[0] }}" class="edit-btn">
+                            <i class="fa-solid fa-pen"></i> Edit
+                        </a> -->
+
+                        <a href="/delete/{{ complaint[0] }}" class="delete-btn"
+                            onclick="return confirm('Are you sure you want to delete this complaint?')">
+                            <i class="fa-solid fa-trash"></i> Delete
+                        </a>
+
+                    </td>
+
+                </tr>
+                {% endfor %}
+
+            </table>
+
+            <div class="pagination">
+
+                {% if page > 1 %}
+                <a href="{{ url_for('admin_dashboard', page=page-1) }}">⬅ Previous</a>
+                {% endif %}
+
+                <span>Page {{ page }} of {{ total_pages }}</span>
+
+                {% if page < total_pages %} <a href="{{ url_for('admin_dashboard', page=page+1) }}">Next ➡</a>
+                    {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+  <script>
+function toggleSidebar() {
+    document.querySelector(".sidebar").classList.toggle("active");
+    document.querySelector(".sidebar-overlay").classList.toggle("active");
+}
+
+function toggleProfile(event) {
+    event.stopPropagation();
+
+    document.querySelector(".profile-menu").classList.toggle("active");
+}
+
+document.addEventListener("click", function () {
+    document.querySelector(".profile-menu").classList.remove("active");
+});
+
+document.querySelector(".sidebar-overlay").addEventListener("click", function () {
+    document.querySelector(".sidebar").classList.remove("active");
+    this.classList.remove("active");
+});
+</script>
+
+</body>
+
+</html>

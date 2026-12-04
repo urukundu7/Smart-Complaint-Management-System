@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Smart CMS</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <div class="left">
+
+            <img src="{{ url_for('static', filename='images/Login-amico.svg') }}" alt="Login Image">
+
+        </div>
+
+        <div class="right">
+
+            <h1>Welcome Back 👋</h1>
+
+            <p>Login to your Smart Complaint Management System account.</p>
+
+            <form action="/login" method="POST">
+
+                {% if error %}
+                <p style="color:red; margin-bottom:15px;">{{ error }}</p>
+                {% endif %}
+
+                {% if request.args.get('registered') == 'success' %}
+                <p style="color:#2563eb; margin-bottom:15px;">
+                    ✅ Registration successful! Please login to continue.
+                </p>
+                {% endif %}
+
+                <div class="input-box">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" name="email" placeholder="Enter Email" required>
+                </div>
+                <!-- 
+                <div class="input-box">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" name="password" placeholder="Enter Password" required>
+                </div> -->
+
+                <div class="input-box">
+                    <i class="fa-solid fa-lock"></i>
+
+                    <input type="password" name="password" id="loginPassword" placeholder="Enter Password" required>
+
+                    <i class="fa-solid fa-eye" id="togglePassword" style="cursor: pointer;"
+                        onclick="togglePassword()"></i>
+                </div>
+
+                <p class="forgot-text">
+                    <a href="{{url_for('forgot_password')}}">Forgot Password</a>
+                </p>
+
+                <button type="submit">Login</button>
+
+            </form>
+
+            <p class="register-text">
+                Don't have an account?
+                <a href="/register">Register</a>
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <script>
+    function togglePassword() {
+        const password = document.getElementById("loginPassword");
+        const eye = document.getElementById("togglePassword");
+
+        if (password.type === "password") {
+            password.type = "text";
+            eye.classList.remove("fa-eye");
+            eye.classList.add("fa-eye-slash");
+        } else {
+            password.type = "password";
+            eye.classList.remove("fa-eye-slash");
+            eye.classList.add("fa-eye");
+        }
+    }
+</script>
+
+</body>
+
+</html>

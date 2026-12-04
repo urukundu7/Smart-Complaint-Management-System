@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Register | Smart CMS</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/register.css') }}">
+
+
+</head>
+
+
+
+<body>
+
+
+    <div class="container">
+
+        <div class="left">
+            <img src="/static/images/Queue-rafiki.svg" alt="Register Image">
+        </div>
+
+        <div class="right">
+
+            <h1>Create Account 🚀</h1>
+            <p>Create your Smart Complaint Management System account.</p>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="flash-message {{ category }}">
+                {{ message }}
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('register') }}" method="POST" id="registerForm">
+
+                <div class="input-box">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" name="fullname" placeholder="Full Name" autocomplete="name" minlength="3"
+                        maxlength="60" required>
+                </div>
+
+                <div class="input-box">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" name="email" placeholder="Email Address" autocomplete="email" maxlength="254"
+                        required>
+                </div>
+
+                <div class="input-box">
+                    <i class="fa-solid fa-phone"></i>
+                    <input type="tel" name="phone" placeholder="WhatsApp Number" autocomplete="tel"
+                        pattern="(\+91[\s-]?)?[6-9][0-9]{9}"
+                        title="Enter a valid 10-digit Indian mobile number, optionally with +91." required>
+                </div>
+
+                <div class="input-box">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" name="password" id="password" placeholder="Password (minimum 8 characters)"
+                        minlength="8" autocomplete="new-password" required>
+                    <i class="fa-solid fa-eye" id="togglePassword" style="cursor:pointer;"
+                        onclick="togglePasswordVisibility('password', 'togglePassword')"></i>
+                </div>
+
+                <div class="input-box">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" name="confirm_password" id="confirm_password" placeholder="Confirm Password"
+                        minlength="8" autocomplete="new-password" required>
+                    <i class="fa-solid fa-eye" id="toggleConfirmPassword" style="cursor:pointer;"
+                        onclick="togglePasswordVisibility('confirm_password', 'toggleConfirmPassword')"></i>
+                </div>
+
+                <div id="passwordStrength" style="margin-top: 8px; font-size: 14px;"></div>
+                <div id="confirmPasswordError" style="color: red; font-size: 14px; margin-top: 5px;"></div>
+
+                <button type="submit">Continue</button>
+
+            </form>
+
+            <p class="login-text">
+                Already have an account?
+                <a href="{{ url_for('login') }}">Login</a>
+            </p>
+
+        </div>
+
+    </div>
+
+    <script>
+        document.getElementById("registerForm").addEventListener("submit", function (event) {
+
+            const password = document.getElementById("password").value;
+            const confirmPassword = document.getElementById("confirm_password").value;
+
+            if (password !== confirmPassword) {
+                event.preventDefault();
+                // alert("Password and Confirm Password do not match.");
+            }
+
+        });
+    </script>
+
+    <script>
+        const passwordInput = document.getElementById("password");
+        const strengthText = document.getElementById("passwordStrength");
+
+        passwordInput.addEventListener("input", function () {
+
+            const password = passwordInput.value;
+            let strength = 0;
+
+            if (password.length >= 8) strength++;
+            if (/[A-Z]/.test(password)) strength++;
+            if (/[a-z]/.test(password)) strength++;
+            if (/[0-9]/.test(password)) strength++;
+            if (/[^A-Za-z0-9]/.test(password)) strength++;
+
+            if (password.length === 0) {
+                strengthText.innerHTML = "";
+            }
+            else if (strength <= 2) {
+                strengthText.innerHTML = "Weak Password";
+                strengthText.style.color = "red";
+            }
+            else if (strength <= 4) {
+                strengthText.innerHTML = "Medium Password";
+                strengthText.style.color = "orange";
+            }
+            else {
+                strengthText.innerHTML = "Strong Password";
+                strengthText.style.color = "green";
+            }
+        });
+    </script>
+
+    <script>
+    function togglePasswordVisibility(inputId, eyeId) {
+        const password = document.getElementById(inputId);
+        const eye = document.getElementById(eyeId);
+
+        if (password.type === "password") {
+            password.type = "text";
+            eye.classList.remove("fa-eye");
+            eye.classList.add("fa-eye-slash");
+        } else {
+            password.type = "password";
+            eye.classList.remove("fa-eye-slash");
+            eye.classList.add("fa-eye");
+        }
+    }
+</script>
+            <!-- password matching -->
+<script>
+    const registerForm = document.getElementById("registerForm");
+
+    registerForm.addEventListener("submit", function(event) {
+
+        const password = document.getElementById("password").value;
+        const confirmPassword = document.getElementById("confirm_password").value;
+
+        const errorMessage = document.getElementById("confirmPasswordError");
+
+        if (password !== confirmPassword) {
+            event.preventDefault();
+
+            errorMessage.innerHTML =
+                "❌ Passwords do not match! Please try again.";
+
+        } else {
+            errorMessage.innerHTML = "";
+        }
+
+    });
+</script>
+</body>
+
+</html>

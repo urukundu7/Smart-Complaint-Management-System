@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Complaint</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/edit.css') }}">
+</head>
+<body>
+
+<form method="POST">
+    <h2>Edit Complaint</h2>
+
+    <input type="text" name="title" value="{{ complaint[0] }}" placeholder="Complaint Title">
+
+    <br><br>
+
+    <textarea name="description" placeholder="Complaint Description">{{ complaint[1] }}</textarea>
+
+    <br><br>
+
+    <button type="submit">Update Complaint</button>
+
+</form>
+
+</body>
+</html>

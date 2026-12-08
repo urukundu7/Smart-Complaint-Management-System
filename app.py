@@ -1,5 +1,6 @@
 from flask import Flask, render_template,request,redirect,url_for,session,flash
 import sqlite3
+import psycopg
 import os
 import random
 import re
@@ -26,9 +27,51 @@ app.config["MAIL_PORT"] = 587
 app.config["MAIL_USE_TLS"] = True
 app.config["MAIL_USERNAME"] = os.getenv("MAIL_USERNAME")
 app.config["MAIL_PASSWORD"] = os.getenv("MAIL_PASSWORD")
-app.config["MAIL_DEFAULT_SENDER"] = os.getenv("MAIL_LUSERNAME")
+app.config["MAIL_DEFAULT_SENDER"] = os.getenv("MAIL_USERNAME")
 
 mail = Mail(app)
+
+class PostgreSQLCursor:
+    def __init__(self, cursor):
+        self.cursor = cursor
+
+    def execute(self, query, params=None):
+        query = query.replace("LIMIT?", "LIMIT ?")
+        query = query.replace("OFFSET?", "OFFSET ?")
+        query = query.replace("?", "%s")
+
+        if params is None:
+            return self.cursor.execute(query)
+
+        return self.cursor.execute(query, params)
+
+    def __getattr__(self, name):
+        return getattr(self.cursor, name)
+
+
+class PostgreSQLConnection:
+    def __init__(self, connection):
+        self.connection = connection
+
+    def cursor(self):
+        return PostgreSQLCursor(self.connection.cursor())
+
+    def commit(self):
+        self.connection.commit()
+
+    def close(self):
+        self.connection.close()
+
+
+def get_db_connection():
+    database_url = os.getenv("DATABASE_URL")
+
+    if not database_url:
+        raise RuntimeError("DATABASE_URL not found in .env")
+
+    connection = psycopg.connect(database_url)
+
+    return PostgreSQLConnection(connection)
 
 def create_database():
     conn = sqlite3.connect("scms.db")
@@ -74,32 +117,6 @@ CREATE TABLE IF NOT EXISTS complaints(
     conn.commit()
     conn.close()
 
-create_database()
-conn = sqlite3.connect("scms.db")
-cursor = conn.cursor()
-
-try:
-    cursor.execute("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'")
-except:
-    pass
-
-try:
-    cursor.execute("ALTER TABLE users ADD COLUMN photo TEXT")
-except:
-    pass
-
-try:
-    cursor.execute("ALTER TABLE complaints ADD COLUMN photo TEXT ")
-except:
-    pass
-
-try:
-    cursor.execute("ALTER TABLE complaints ADD COLUMN location TEXT")
-except:
-    pass
-
-conn.commit()
-conn.close()
 
 @app.route('/')
 def home():
@@ -138,7 +155,7 @@ def login():
         email = request.form['email']
         password = request.form['password']
 
-        conn = sqlite3.connect("scms.db")
+        conn = get_db_connection()
         cursor = conn.cursor()
 
         cursor.execute("SELECT * FROM users WHERE email=?", (email,))
@@ -231,7 +248,7 @@ def admin_login():
         email = request.form['email'].strip().lower()
         password = request.form['password']
 
-        conn = sqlite3.connect("scms.db")
+        conn = get_db_connection()
         cursor = conn.cursor()
 
         cursor.execute(
@@ -313,21 +330,28 @@ def save_registration_otp(fullname, email, phone, password, otp):
 
     expires_at = datetime.now() + timedelta(minutes=5)
 
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute("""
-        INSERT OR REPLACE INTO registration_otps
-        (fullname, email, phone, password, otp_hash, expires_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-    """, (
-        fullname,
-        email,
-        phone,
-        password,
-        otp_hash,
-        expires_at.isoformat()
-    ))
+    INSERT INTO registration_otps
+    (fullname, email, phone, password, otp_hash, expires_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT (email)
+    DO UPDATE SET
+        fullname = EXCLUDED.fullname,
+        phone = EXCLUDED.phone,
+        password = EXCLUDED.password,
+        otp_hash = EXCLUDED.otp_hash,
+        expires_at = EXCLUDED.expires_at
+""", (
+    fullname,
+    email,
+    phone,
+    password,
+    otp_hash,
+    expires_at.isoformat()
+))
 
     conn.commit()
     conn.close()
@@ -411,7 +435,7 @@ def register():
             return render_template("register.html")
 
         # Check duplicate email
-        conn = sqlite3.connect("scms.db")
+        conn = get_db_connection()
         cursor = conn.cursor()
 
         cursor.execute(
@@ -489,7 +513,7 @@ def resend_registration_otp():
             error="Please wait 30 seconds before requesting another OTP."
         )
 
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute(
@@ -560,7 +584,7 @@ def verify_registration_otp():
 
         entered_otp = request.form.get('otp', '').strip()
 
-        conn = sqlite3.connect("scms.db")
+        conn = get_db_connection()
         cursor = conn.cursor()
 
         cursor.execute("""
@@ -678,7 +702,7 @@ def dashboard():
     search=request.args.get("search",'')
     status=request.args.get('status','')
     
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     # Total Complaints
@@ -743,7 +767,7 @@ def dashboard():
     
 @app.route('/profile')
 def profile():
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute("SELECT fullname, email, phone,photo FROM users WHERE email=?", (session['user'],))
@@ -754,7 +778,7 @@ def profile():
 
 @app.route('/my-complaints')
 def my_complaints():
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     cursor=conn.cursor()
     cursor.execute("""
     SELECT id, title, description, status, created_at
@@ -778,7 +802,7 @@ def edit_profile():
         if photo and photo.filename:
            filename = secure_filename(photo.filename)
            photo.save(os.path.join("static", "uploads", filename))
-           conn = sqlite3.connect("scms.db")
+           conn = get_db_connection()
            cursor = conn.cursor()
            cursor.execute("""
            UPDATE users
@@ -788,7 +812,7 @@ def edit_profile():
            conn.commit()
            conn.close()
         return redirect(url_for('profile'))
-    conn=sqlite3.connect("scms.db")
+    conn=get_db_connection()
     cursor=conn.cursor()
 
     cursor.execute(
@@ -803,7 +827,7 @@ def edit_profile():
 
 @app.route('/delete/<int:id>')
 def delete(id):
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     if session['role'] == "admin":
@@ -844,7 +868,7 @@ def change_password():
         if new_password != confirm_password:
             return "New Password and Confirm Password do not match"
 
-        conn = sqlite3.connect("scms.db")
+        conn = get_db_connection()
         cursor = conn.cursor()
 
         cursor.execute(
@@ -885,7 +909,7 @@ def forgot_password():
 
         email = request.form['email']
 
-        conn = sqlite3.connect("scms.db")
+        conn = get_db_connection()
         cursor = conn.cursor()
 
         cursor.execute(
@@ -960,7 +984,7 @@ def reset_password(email):
         if new_password != confirm_password:
             return "New Password and Confirm Password do not match"
 
-        conn = sqlite3.connect("scms.db")
+        conn = get_db_connection()
         cursor = conn.cursor()
 
         cursor.execute(
@@ -984,7 +1008,7 @@ def reset_password(email):
 
 @app.route('/export-pdf')
 def export_pdf():
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -1023,7 +1047,7 @@ def export_pdf():
 @app.route('/export-excel')
 def export_excel():
 
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -1112,7 +1136,7 @@ def export_excel():
 @app.route('/delete-user/<int:id>')
 def delete_user(id):
 
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute("DELETE FROM users WHERE id=?", (id,))
@@ -1131,7 +1155,7 @@ def users():
     if session['role'] != 'admin':
         return redirect(url_for('dashboard'))
 
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
     search=request.args.get("search","")
 
@@ -1163,7 +1187,7 @@ def complaints():
     if session['role'] != 'admin':
         return redirect(url_for('dashboard'))
 
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -1190,7 +1214,7 @@ def admin_dashboard():
     if session['role'] != 'admin':
         return redirect(url_for('dashboard'))
 
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     
     page = request.args.get('page', 1, type=int)
     per_page = 10
@@ -1321,7 +1345,7 @@ def admin_profile():
 
 @app.route('/edit/<int:id>', methods=['GET', 'POST'])
 def edit(id):
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute("SELECT title, description FROM complaints WHERE id=? AND email=?", (id,session['user']))
@@ -1344,48 +1368,64 @@ def edit(id):
     conn.close()
     return render_template('edit.html',complaint=complaint)
 
-@app.route('/status/<int:id>/<status>')
-def update_status(id,status):
+@app.route('/status/<int:id>', methods=['POST'])
+def update_status(id):
 
-    conn = sqlite3.connect("scms.db")
+    status = request.form.get('status')
+
+    if status not in ['Pending', 'In Progress', 'Resolved']:
+        return redirect(request.referrer or url_for('dashboard'))
+
+    conn = get_db_connection()
     cursor = conn.cursor()
+
+    cursor.execute(
+        "SELECT email, title FROM complaints WHERE id=?",
+        (id,)
+    )
+
+    user = cursor.fetchone()
+
+    if user is None:
+        conn.close()
+        return redirect(request.referrer or url_for('dashboard'))
 
     cursor.execute(
         "UPDATE complaints SET status=? WHERE id=?",
         (status, id)
     )
-    
-    cursor.execute(
-    "SELECT email, title FROM complaints WHERE id=?",
-    (id,)
-     )
-
-    user = cursor.fetchone()
-    
-    msg = Message(
-    "Complaint Status Updated",
-    sender=app.config["MAIL_USERNAME"],
-    recipients=[user[0]]
-    )
-
-    msg.body = f"""
-    Hello,
-
-    Your complaint has been updated.
-
-    Complaint Title: {user[1]}
-
-    New Status: {status}
-
-    Thank you for using Smart CMS.
-    """
-
-    mail.send(msg)
 
     conn.commit()
     conn.close()
 
-    return redirect(url_for('dashboard'))
+    msg = Message(
+        "Complaint Status Update - Smart CMS",
+        sender=app.config["MAIL_USERNAME"],
+        recipients=[user[0]]
+    )
+
+    msg.body = f"""
+Hello,
+
+Your complaint status has been successfully updated.
+
+Complaint Details:
+
+Complaint ID: {id}
+Complaint Title: {user[1]}
+Updated Status: {status}
+
+Please log in to your Smart CMS account to view your complaint details.
+
+Thank you for using Smart CMS.
+
+Best Regards,
+Smart CMS
+"""
+
+    mail.send(msg)
+
+    return redirect(request.referrer or url_for('dashboard'))
 
 @app.route('/complaint', methods=['GET','POST'])
 def complaint():
@@ -1405,18 +1445,9 @@ def complaint():
 
         print("Title:", title)
         print("Description:", description)
-        conn = sqlite3.connect("scms.db")
+        conn = get_db_connection()
         cursor = conn.cursor()
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS complaints (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        title TEXT,
-        description TEXT,
-        status TEXT,
-        email TEXT,
-        created_at TEXT
-        )
-        """)
+        
         cursor.execute("""
         INSERT INTO complaints (title, description,location,email,status,created_at,photo)
         VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -1450,7 +1481,7 @@ def complaint():
 @app.route('/complaint/<int:id>')
 def complaint_details(id):
 
-    conn = sqlite3.connect("scms.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute("""

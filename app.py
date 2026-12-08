@@ -1447,7 +1447,9 @@ def complaint():
         filename = ""
         if photo and photo.filename:
           filename = secure_filename(photo.filename)
-          photo.save(os.path.join("static", "uploads", filename))
+          upload_folder = os.path.join(app.root_path, "static", "uploads")
+          os.makedirs(upload_folder, exist_ok=True) 
+          photo.save(os.path.join(upload_folder, filename))
                 
         email=session['user']
         created_at = datetime.now().strftime("%d-%m-%Y %H:%M")

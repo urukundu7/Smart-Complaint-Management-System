@@ -794,6 +794,7 @@ def my_complaints():
 
 @app.route('/edit-profile',methods=['GET','POST'])
 def edit_profile():
+    
     if request.method =='POST':
         fullname=request.form['fullname']
         email=request.form['email']
@@ -801,9 +802,15 @@ def edit_profile():
         photo=request.files['photo']
         
         filename = ""
+
         if photo and photo.filename:
+           upload_folder = os.path.join(app.root_path, "static", "uploads")
+
+           os.makedirs(upload_folder, exist_ok=True)
+
            filename = secure_filename(photo.filename)
-           photo.save(os.path.join("static", "uploads", filename))
+
+           photo.save(os.path.join(upload_folder, filename))
            conn = get_db_connection()
            cursor = conn.cursor()
            cursor.execute("""
@@ -813,7 +820,7 @@ def edit_profile():
            """, (fullname, email, phone,filename,session['user']))
            conn.commit()
            conn.close()
-        return redirect(url_for('profile'))
+           return redirect(url_for('profile'))
     conn=get_db_connection()
     cursor=conn.cursor()
 

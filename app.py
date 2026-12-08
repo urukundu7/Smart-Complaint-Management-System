@@ -1475,7 +1475,12 @@ def complaint():
         Thank you for using Smart CMS.
         """
 
-        mail.send(msg)
+        try:
+           mail.send(msg)
+           print("Complaint email sent successfully.")
+
+        except Exception as e:
+           print("Complaint email failed:", e)
 
         return redirect(url_for('dashboard'))
     return render_template('complaint.html')

@@ -252,9 +252,11 @@ def admin_login():
         cursor = conn.cursor()
 
         cursor.execute(
-            "SELECT * FROM users WHERE LOWER(email)=?",
-            (email,)
-        )
+    """SELECT id, fullname, email, phone, password, role
+       FROM users
+       WHERE LOWER(email)=?""",
+    (email,)
+)
 
         admin = cursor.fetchone()
 

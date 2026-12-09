@@ -1466,30 +1466,7 @@ def complaint():
         conn.commit()
         conn.close()
         
-        msg = Message(
-        "Complaint Submitted Successfully",
-        sender=app.config["MAIL_USERNAME"],
-        recipients=[email]
-        )
-
-        msg.body = f"""
-        Hello,
-
-        Your complaint has been submitted successfully.
-
-        Complaint Title: {title}
-        Location: {location}
-        Status: Pending
-
-        Thank you for using Smart CMS.
-        """
-
-        try:
-           mail.send(msg)
-           print("Complaint email sent successfully.")
-
-        except Exception as e:
-           print("Complaint email failed:", e)
+        
 
         return redirect(url_for('dashboard'))
     return render_template('complaint.html')

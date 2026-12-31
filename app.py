@@ -17,9 +17,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from flask_mail import Mail,Message
 from dotenv import load_dotenv
-import resend
+
 load_dotenv()
-resend.api_key = os.getenv("RESEND_API_KEY")
+
 
 app = Flask(__name__)
 app.secret_key=os.getenv("SECRET_KEY")
@@ -299,11 +299,12 @@ def is_valid_email(email):
 
 def send_registration_otp(email, otp):
 
-    params = {
-        "from": "Smart CMS <onboarding@resend.dev>",
-        "to": [email],
-        "subject": "Smart CMS - Email Verification OTP",
-        "text": f"""
+    msg = Message(
+        subject="Smart CMS - Email Verification OTP",
+        recipients=[email]
+    )
+
+    msg.body = f"""
 Hello,
 
 Your Smart CMS registration verification OTP is:
@@ -317,10 +318,8 @@ Please do not share this OTP with anyone.
 Thank you,
 Smart CMS Team
 """
-    }
 
-    resend.Emails.send(params)
-    
+    mail.send(msg)
 def generate_registration_otp():
 
     otp = str(secrets.randbelow(900000) + 100000)

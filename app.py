@@ -15,7 +15,7 @@ from openpyxl.styles import Font,PatternFill,Alignment
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from flask_mail import Mail,Message
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -31,14 +31,12 @@ from googleapiclient.discovery import build
 app = Flask(__name__)
 app.secret_key=os.getenv("SECRET_KEY")
 
-app.config["MAIL_SERVER"] = "smtp.gmail.com"
-app.config["MAIL_PORT"] = 587
-app.config["MAIL_USE_TLS"] = True
-app.config["MAIL_USERNAME"] = os.getenv("MAIL_USERNAME")
-app.config["MAIL_PASSWORD"] = os.getenv("MAIL_PASSWORD")
-app.config["MAIL_DEFAULT_SENDER"] = os.getenv("MAIL_USERNAME")
-
-mail = Mail(app)
+# app.config["MAIL_SERVER"] = "smtp.gmail.com"
+# app.config["MAIL_PORT"] = 587
+# app.config["MAIL_USE_TLS"] = True
+# app.config["MAIL_USERNAME"] = os.getenv("MAIL_USERNAME")
+# app.config["MAIL_PASSWORD"] = os.getenv("MAIL_PASSWORD")
+# app.config["MAIL_DEFAULT_SENDER"] = os.getenv("MAIL_USERNAME")
 
 class PostgreSQLCursor:
     def __init__(self, cursor):
@@ -963,34 +961,70 @@ def forgot_password():
         )
 
         user = cursor.fetchone()
-
         conn.close()
 
         if user:
-          otp = random.randint(100000, 999999)
-          session['reset_otp'] = str(otp)
-          session['reset_email'] = email
-          msg=Message("Password Reset OTP",
-                      
-          sender=app.config["MAIL_USERNAME"],
-          recipients=[email]  
-                      )
-          
-          msg.body=f"""
-          Hello,
-          
-          Your Password Reset OTP is:
-          
-          {otp}
 
-          This OTP is Valid until you use it.
-          
-          Thank you,
-          Smart CMS
-          """
-          
-          mail.send(msg)
-          return redirect(url_for('verify_otp'))
+            otp = random.randint(100000, 999999)
+
+            session['reset_otp'] = str(otp)
+            session['reset_email'] = email
+
+            SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
+
+            token_json = os.getenv("GMAIL_TOKEN_JSON")
+
+            if token_json:
+                creds = Credentials.from_authorized_user_info(
+                    json.loads(token_json),
+                    SCOPES
+                )
+            else:
+                creds = Credentials.from_authorized_user_file(
+                    "token.json",
+                    SCOPES
+                )
+
+            if creds.expired and creds.refresh_token:
+                creds.refresh(Request())
+
+            if not creds.valid:
+                raise Exception("Gmail authorization is invalid.")
+
+            msg = MIMEText(f"""
+Hello,
+
+Your Password Reset OTP is:
+
+{otp}
+
+This OTP is valid for 5 minutes.
+
+Please do not share this OTP with anyone.
+
+Thank you,
+Smart CMS
+""")
+
+            msg["to"] = email
+            msg["subject"] = "Password Reset OTP"
+
+            raw_message = base64.urlsafe_b64encode(
+                msg.as_bytes()
+            ).decode()
+
+            service = build(
+                "gmail",
+                "v1",
+                credentials=creds
+            )
+
+            service.users().messages().send(
+                userId="me",
+                body={"raw": raw_message}
+            ).execute()
+
+            return redirect(url_for('verify_otp'))
 
         return "Email Not Found"
 
@@ -1443,13 +1477,28 @@ def update_status(id):
     conn.commit()
     conn.close()
 
-    msg = Message(
-        "Complaint Status Update - Smart CMS",
-        sender=app.config["MAIL_USERNAME"],
-        recipients=[user[0]]
-    )
+    SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
 
-    msg.body = f"""
+    token_json = os.getenv("GMAIL_TOKEN_JSON")
+
+    if token_json:
+        creds = Credentials.from_authorized_user_info(
+            json.loads(token_json),
+            SCOPES
+        )
+    else:
+        creds = Credentials.from_authorized_user_file(
+            "token.json",
+            SCOPES
+        )
+
+    if creds.expired and creds.refresh_token:
+        creds.refresh(Request())
+
+    if not creds.valid:
+        raise Exception("Gmail authorization is invalid.")
+
+    msg = MIMEText(f"""
 Hello,
 
 Your complaint status has been successfully updated.
@@ -1466,12 +1515,27 @@ Thank you for using Smart CMS.
 
 Best Regards,
 Smart CMS
-"""
+""")
 
-    mail.send(msg)
+    msg["to"] = user[0]
+    msg["subject"] = "Complaint Status Update - Smart CMS"
+
+    raw_message = base64.urlsafe_b64encode(
+        msg.as_bytes()
+    ).decode()
+
+    service = build(
+        "gmail",
+        "v1",
+        credentials=creds
+    )
+
+    service.users().messages().send(
+        userId="me",
+        body={"raw": raw_message}
+    ).execute()
 
     return redirect(request.referrer or url_for('dashboard'))
-
 @app.route('/complaint', methods=['GET','POST'])
 def complaint():
     if request.method=='POST':

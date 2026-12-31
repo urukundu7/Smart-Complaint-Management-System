@@ -5,3 +5,5 @@ venv/
 .venv/
 .vscode/
 static/uploads/
+credentials.json
+token.json

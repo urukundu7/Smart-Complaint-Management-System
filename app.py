@@ -19,7 +19,14 @@ from flask_mail import Mail,Message
 from dotenv import load_dotenv
 
 load_dotenv()
+import base64
+import json
+from email.mime.text import MIMEText
 
+from google.oauth2.credentials import Credentials
+from google.auth.transport.requests import Request
+from google_auth_oauthlib.flow import InstalledAppFlow
+from googleapiclient.discovery import build
 
 app = Flask(__name__)
 app.secret_key=os.getenv("SECRET_KEY")
@@ -299,12 +306,30 @@ def is_valid_email(email):
 
 def send_registration_otp(email, otp):
 
-    msg = Message(
-        subject="Smart CMS - Email Verification OTP",
-        recipients=[email]
+    SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
+
+    token_json = os.getenv("GMAIL_TOKEN_JSON")
+
+    if token_json:
+        creds = Credentials.from_authorized_user_info(
+        json.loads(token_json),
+        SCOPES
+    )
+    else:
+        creds = Credentials.from_authorized_user_file(
+        "token.json",
+        SCOPES
     )
 
-    msg.body = f"""
+    if creds.expired and creds.refresh_token:
+        creds.refresh(Request())
+
+    if not creds.valid:
+        raise Exception("Gmail authorization is invalid.")
+
+    service = build("gmail", "v1", credentials=creds)
+
+    body = f"""
 Hello,
 
 Your Smart CMS registration verification OTP is:
@@ -319,7 +344,18 @@ Thank you,
 Smart CMS Team
 """
 
-    mail.send(msg)
+    msg = MIMEText(body)
+    msg["to"] = email
+    msg["subject"] = "Smart CMS - Email Verification OTP"
+
+    raw_message = base64.urlsafe_b64encode(
+        msg.as_bytes()
+    ).decode()
+
+    service.users().messages().send(
+        userId="me",
+        body={"raw": raw_message}
+    ).execute()
 def generate_registration_otp():
 
     otp = str(secrets.randbelow(900000) + 100000)

@@ -475,6 +475,13 @@ def save_registration_otp(fullname, email, phone, password, otp):
 def register():
 
     if request.method == 'POST':
+        try:
+            validate_csrf(request.form.get('csrf_token'))
+        except ValidationError:
+            return render_template(
+                'register.html',
+                error="Invalid security token. Please refresh the page and try again."
+            )
 
         fullname = request.form['fullname'].strip()
         email = request.form['email'].strip().lower()

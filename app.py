@@ -5,6 +5,8 @@ import os
 import random
 import re
 import secrets
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from datetime import datetime,timedelta
@@ -30,6 +32,20 @@ from googleapiclient.discovery import build
 
 app = Flask(__name__)
 app.secret_key=os.getenv("SECRET_KEY")
+
+
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = (
+    os.getenv("SESSION_COOKIE_SECURE", "False").lower() == "true"
+)
+
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    storage_uri=os.getenv("RATELIMIT_STORAGE_URI"),
+    default_limits=[]
+)
 
 # app.config["MAIL_SERVER"] = "smtp.gmail.com"
 # app.config["MAIL_PORT"] = 587
@@ -248,6 +264,7 @@ def login():
 #     return render_template('admin_login.html', error=None)
 
 @app.route('/admin-login', methods=['GET', 'POST'])
+@limiter.limit("5 per minute", methods=["POST"])
 def admin_login():
 
     if request.method == 'POST':

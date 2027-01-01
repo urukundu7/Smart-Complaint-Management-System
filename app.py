@@ -5,6 +5,8 @@ import os
 import random
 import re
 import secrets
+from flask_wtf.csrf import generate_csrf, validate_csrf
+from wtforms.validators import ValidationError
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -32,6 +34,10 @@ from googleapiclient.discovery import build
 
 app = Flask(__name__)
 app.secret_key=os.getenv("SECRET_KEY")
+
+@app.context_processor
+def inject_csrf_token():
+    return dict(csrf_token=generate_csrf)
 
 
 app.config["SESSION_COOKIE_HTTPONLY"] = True
@@ -174,6 +180,13 @@ def home():
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
+        try:
+            validate_csrf(request.form.get('csrf_token'))
+        except ValidationError:
+            return render_template(
+                'admin_login.html',
+                error="Invalid security token. Please refresh the page and try again."
+            )
 
         email = request.form['email']
         password = request.form['password']

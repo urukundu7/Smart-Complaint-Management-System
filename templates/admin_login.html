@@ -27,6 +27,7 @@
             <p>Sign in to access the Admin Dashboard.</p>
 
             <form action="/admin-login" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 {% if error %}
                 <p style="color:red; margin-bottom:15px;">{{ error }}</p>

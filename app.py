@@ -184,7 +184,7 @@ def login():
             validate_csrf(request.form.get('csrf_token'))
         except ValidationError:
             return render_template(
-                'admin_login.html',
+                'login.html',
                 error="Invalid security token. Please refresh the page and try again."
             )
 

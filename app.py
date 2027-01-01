@@ -117,7 +117,7 @@ def create_database():
         photo TEXT
     )
     """)
-    
+
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS registration_otps(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -129,7 +129,7 @@ def create_database():
     expires_at TEXT
 )
 """)
-    
+
     cursor.execute("""
 CREATE TABLE IF NOT EXISTS complaints(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -166,15 +166,15 @@ def home():
 #            session['fullname']=user[1]
 #            session['role']=user[5]
 #            print("ROLE = ",session['role'])
-           
+
 #            if session['role'] == "admin":
 #               return redirect(url_for('admin_dashboard'))
 #            else:
 #               return redirect(url_for('dashboard'))
-           
+
 #         else:
 #            return render_template('login.html',error="Invalid Email or Password")
-#     return render_template('login.html',error=None)   
+#     return render_template('login.html',error=None)
 
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -220,6 +220,9 @@ def login():
                     conn.commit()
 
             if password_valid:
+                if user[5] == "admin":
+                     conn.close()
+                     return redirect(url_for('admin_login'))
 
                 session['user'] = email
                 session['fullname'] = user[1]
@@ -282,6 +285,14 @@ def admin_login():
 
     if request.method == 'POST':
 
+        try:
+            validate_csrf(request.form.get('csrf_token'))
+        except ValidationError:
+            return render_template(
+                'admin_login.html',
+                error="Invalid security token. Please refresh the page."
+            )
+
         email = request.form['email'].strip().lower()
         password = request.form['password']
 
@@ -289,35 +300,50 @@ def admin_login():
         cursor = conn.cursor()
 
         cursor.execute(
-    """SELECT id, fullname, email, phone, password, role
-       FROM users
-       WHERE LOWER(email)=?""",
-    (email,)
-)
+            """SELECT id, fullname, email, phone, password, role
+               FROM users
+               WHERE LOWER(email)=?""",
+            (email,)
+        )
 
         admin = cursor.fetchone()
+        conn.close()
 
         if admin and check_password_hash(admin[4], password):
 
             if admin[5] == "admin":
+
+                otp = str(secrets.randbelow(900000) + 100000)
+
                 session.clear()
 
-                session['user'] = email
-                session['fullname'] = admin[1]
-                session['role'] = admin[5]
+                session['pending_admin_id'] = admin[0]
+                session['pending_admin_email'] = admin[2]
+                session['pending_admin_name'] = admin[1]
+                session['admin_otp_hash'] = generate_password_hash(otp)
+                session['admin_otp_expiry'] = (
+                    datetime.now() + timedelta(minutes=5)
+                ).timestamp()
 
-                conn.close()
+                try:
+                    send_admin_otp(admin[2], otp)
 
-                return redirect(url_for('admin_dashboard'))
+                except Exception as e:
+                    print("ADMIN OTP ERROR:", repr(e))
+                    session.clear()
+
+                    return render_template(
+                        'admin_login.html',
+                        error="Unable to send OTP. Please try again."
+                    )
+
+                return redirect(url_for('verify_admin_otp'))
 
             else:
-                conn.close()
                 return render_template(
                     'admin_login.html',
                     error="This account does not have Admin access."
                 )
-
-        conn.close()
 
         return render_template(
             'admin_login.html',
@@ -385,6 +411,131 @@ Smart CMS Team
         userId="me",
         body={"raw": raw_message}
     ).execute()
+
+def send_admin_otp(email, otp):
+
+    SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
+
+    token_json = os.getenv("GMAIL_TOKEN_JSON")
+
+    if token_json:
+        creds = Credentials.from_authorized_user_info(
+            json.loads(token_json),
+            SCOPES
+        )
+    else:
+        creds = Credentials.from_authorized_user_file(
+            "token.json",
+            SCOPES
+        )
+
+    if creds.expired and creds.refresh_token:
+        creds.refresh(Request())
+
+    if not creds.valid:
+        raise Exception("Gmail authorization is invalid.")
+
+    service = build("gmail", "v1", credentials=creds)
+
+    body = f"""
+Hello Admin,
+
+Your Smart CMS Admin Login OTP is:
+
+{otp}
+
+This OTP is valid for 5 minutes.
+
+Please do not share this OTP with anyone.
+
+Thank you,
+Smart CMS Team
+"""
+
+    msg = MIMEText(body)
+    msg["to"] = email
+    msg["subject"] = "Smart CMS - Admin Login Verification OTP"
+
+    raw_message = base64.urlsafe_b64encode(
+        msg.as_bytes()
+    ).decode()
+
+    service.users().messages().send(
+        userId="me",
+        body={"raw": raw_message}
+    ).execute()
+
+@app.route('/verify-admin-otp', methods=['GET', 'POST'])
+def verify_admin_otp():
+
+    if not session.get('pending_admin_id'):
+        return redirect(url_for('admin_login'))
+
+    if request.method == 'POST':
+
+        try:
+            validate_csrf(request.form.get('csrf_token'))
+        except ValidationError:
+            return render_template(
+                'verify_admin_otp.html',
+                error="Invalid security token. Please refresh the page."
+            )
+
+        entered_otp = request.form.get('otp', '').strip()
+        expiry = session.get('admin_otp_expiry', 0)
+
+        if datetime.now().timestamp() > expiry:
+            session.clear()
+            return redirect(url_for('admin_login'))
+
+        attempts = session.get('admin_otp_attempts', 0)
+
+        if attempts >= 5:
+            session.clear()
+            return redirect(url_for('admin_login'))
+
+        otp_hash = session.get('admin_otp_hash', '')
+
+        if not entered_otp.isdigit() or len(entered_otp) != 6:
+            session['admin_otp_attempts'] = attempts + 1
+            return render_template(
+                'verify_admin_otp.html',
+                error="Please enter a valid 6-digit OTP."
+            )
+
+        if not check_password_hash(otp_hash, entered_otp):
+            session['admin_otp_attempts'] = attempts + 1
+            return render_template(
+                'verify_admin_otp.html',
+                error="Invalid OTP. Please try again."
+            )
+
+        admin_id = session.get('pending_admin_id')
+
+        conn = get_db_connection()
+        cursor = conn.cursor()
+
+        cursor.execute(
+            "SELECT fullname, email, role FROM users WHERE id=?",
+            (admin_id,)
+        )
+
+        admin = cursor.fetchone()
+        conn.close()
+
+        if not admin or admin[2] != 'admin':
+            session.clear()
+            return redirect(url_for('admin_login'))
+
+        session.clear()
+        session['user'] = admin[1]
+        session['fullname'] = admin[0]
+        session['role'] = 'admin'
+
+        return redirect(url_for('admin_dashboard'))
+
+    return render_template('verify_admin_otp.html')
+
 def generate_registration_otp():
 
     otp = str(secrets.randbelow(900000) + 100000)
@@ -450,7 +601,7 @@ def save_registration_otp(fullname, email, phone, password, otp):
 #         if existing_user:
 #             conn.close()
 #             flash("This email is already registered. Please login.","error")
-#             return render_template("register.html") 
+#             return render_template("register.html")
 #             conn.close()
 
 #         if email == "adminscms39944042@gmail.com" and password == "399440428900":
@@ -546,14 +697,14 @@ def register():
             return render_template("register.html")
 
         session['registration_email'] = email
-        
+
         session['registration_expiry'] = (
         datetime.now() + timedelta(minutes=5)
         ).timestamp()
-        
+
         session['registration_resend_count'] = 0
         session['registration_last_resend'] = 0
-        
+
         return redirect(url_for('verify_registration_otp'))
 
     return render_template('register.html')
@@ -595,7 +746,7 @@ def resend_registration_otp():
     (email,)
     )
     pending_user = cursor.fetchone()
-    
+
     current_expiry = datetime.fromisoformat(pending_user[0])
 
     if not pending_user:
@@ -694,7 +845,7 @@ def verify_registration_otp():
         #         'verify_registration_otp.html',
         #         error="OTP expired. Please register again."
         #     )
-        
+
         if datetime.now() > expiry_time:
             conn.close()
             return render_template(
@@ -731,14 +882,14 @@ def verify_registration_otp():
             return redirect(url_for('register'))
 
         # Create account only after OTP verification
-        
+
         # cursor.execute("""
         #     INSERT INTO users(fullname, email, phone, password, role)
         #     VALUES (?, ?, ?, ?, ?)
         # """, (fullname, email, phone, password, "user"))
-        
+
         # Assign role based on registered email
-        
+
         if email.lower() == "adminscms39944042@gmail.com":
             role = "admin"
         else:
@@ -767,15 +918,15 @@ def verify_registration_otp():
 
 @app.route('/dashboard')
 def dashboard():
-    
+
     if 'user' not in session:
         return redirect(url_for('login'))
     if session['role']=='admin':
         return redirect(url_for('admin_dashboard'))
-    
+
     search=request.args.get("search",'')
     status=request.args.get('status','')
-    
+
     conn = get_db_connection()
     cursor = conn.cursor()
 
@@ -820,7 +971,7 @@ def dashboard():
     else:
       cursor.execute("""
     SELECT id, title, description, status, created_at, photo, email
-    FROM complaints 
+    FROM complaints
     ORDER BY id DESC
     """)
 
@@ -838,7 +989,7 @@ def dashboard():
         progress=progress,
         resolved=resolved
     )
-    
+
 @app.route('/profile')
 def profile():
     conn = get_db_connection()
@@ -858,7 +1009,7 @@ def my_complaints():
     SELECT id, title, description, status, created_at
     FROM complaints
     WHERE email=?
-    
+
     """,(session['user'],))
     complaints=cursor.fetchall()
     conn.close()
@@ -866,13 +1017,13 @@ def my_complaints():
 
 @app.route('/edit-profile',methods=['GET','POST'])
 def edit_profile():
-    
+
     if request.method =='POST':
         fullname=request.form['fullname']
         email=request.form['email']
         phone=request.form['phone']
         photo=request.files['photo']
-        
+
         filename = ""
 
         if photo and photo.filename:
@@ -930,7 +1081,7 @@ def delete(id):
         return redirect('/admin-dashboard')
     else:
         return redirect('/dashboard')
-    
+
 @app.route('/logout')
 def logout():
     session.clear()
@@ -1115,9 +1266,9 @@ def reset_password(email):
         conn.close()
 
         from flask import redirect,url_for
-        
+
         flash("Password Reset Successfully Please Login.")
-        
+
         return redirect(url_for('login'))
 
     return render_template(
@@ -1127,7 +1278,7 @@ def reset_password(email):
 
 @app.route('/export-pdf')
 def export_pdf():
-    
+
     if session.get('role') != 'admin':
         return redirect(url_for('login'))
     conn = get_db_connection()
@@ -1141,7 +1292,7 @@ def export_pdf():
     complaints = cursor.fetchall()
 
     conn.close()
-    
+
     pdf = SimpleDocTemplate("complaints_report.pdf")
 
     data = [
@@ -1149,9 +1300,9 @@ def export_pdf():
 ]
     for complaint in complaints:
       data.append(list(complaint))
- 
+
       table = Table(data)
-      
+
       from reportlab.platypus import TableStyle
 
     table.setStyle(TableStyle([
@@ -1168,7 +1319,7 @@ def export_pdf():
 
 @app.route('/export-excel')
 def export_excel():
-    
+
     if session.get('role') != 'admin':
         return redirect(url_for('login'))
 
@@ -1187,7 +1338,7 @@ def export_excel():
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "Complaints Report"
-    
+
     sheet["A1"] = "Smart CMS - Complaints Report"
     sheet.merge_cells("A1:E1")
 
@@ -1210,7 +1361,7 @@ def export_excel():
     sheet["C2"] = "Location"
     sheet["D2"] = "Status"
     sheet["E2"] = "Date"
-    
+
     header_fill = PatternFill(
     start_color="2563EB",
     end_color="2563EB",
@@ -1239,7 +1390,7 @@ def export_excel():
        sheet.cell(row=row, column=3).value = complaint[2]
        sheet.cell(row=row, column=4).value = complaint[3]
        sheet.cell(row=row, column=5).value = complaint[4]
-       
+
        sheet.cell(row=row, column=1).alignment = Alignment(horizontal="center")
        sheet.cell(row=row, column=2).alignment = Alignment(horizontal="center")
        sheet.cell(row=row, column=3).alignment = Alignment(horizontal="center")
@@ -1247,13 +1398,13 @@ def export_excel():
        sheet.cell(row=row, column=5).alignment = Alignment(horizontal="center")
 
        row += 1
-    
+
        sheet.column_dimensions["A"].width = 10
        sheet.column_dimensions["B"].width = 25
        sheet.column_dimensions["C"].width = 20
        sheet.column_dimensions["D"].width = 18
        sheet.column_dimensions["E"].width = 22
-        
+
     workbook.save("complaints_report.xlsx")
 
     return "Excel File Created Successfully"
@@ -1333,16 +1484,16 @@ def complaints():
 @app.route('/admin-dashboard')
 def admin_dashboard():
 
-    
+
     if session.get('role') != 'admin':
        return redirect(url_for('login'))
 
     conn = get_db_connection()
-    
+
     page = request.args.get('page', 1, type=int)
     per_page = 10
     offset = (page - 1) * per_page
-    
+
     search=request.args.get("search")
     status=request.args.get("status")
     complaint_id = request.args.get("complaint_id")
@@ -1359,7 +1510,7 @@ def admin_dashboard():
     # Pending Complaints
     cursor.execute("SELECT COUNT(*) FROM complaints WHERE status='Pending'")
     pending = cursor.fetchone()[0]
-    
+
     # In Progress Complaints
     cursor.execute("SELECT COUNT(*) FROM complaints WHERE status='In Progress'")
     in_progress = cursor.fetchone()[0]
@@ -1367,14 +1518,14 @@ def admin_dashboard():
     # Resolved Complaints
     cursor.execute("SELECT COUNT(*) FROM complaints WHERE status='Resolved'")
     resolved = cursor.fetchone()[0]
-    
+
     if complaint_id:
        cursor.execute("""
     SELECT id, title, status, created_at, photo
     FROM complaints
     WHERE id=?
     """, (complaint_id,))
-    
+
     elif search and status:
        cursor.execute("""
     SELECT id, title, status, created_at,photo
@@ -1406,14 +1557,14 @@ def admin_dashboard():
     ORDER BY id DESC
     LIMIT? OFFSET?
     """,(per_page,offset))
-       
+
     complaints = cursor.fetchall()
-    
+
     cursor.execute("SELECT COUNT(*) FROM complaints")
     total_complaints = cursor.fetchone()[0]
 
     total_pages = (total_complaints + per_page - 1) // per_page
-    
+
     plt.figure(figsize=(5, 4))
 
     bars=plt.bar(
@@ -1422,7 +1573,7 @@ def admin_dashboard():
     color=["orange", "blue", "green"],
     width=0.4
     )
-    
+
     plt.title("Complaint Status Overview")
     plt.ylim(0, max(pending, in_progress, resolved) + 2)
     plt.grid(axis="y", linestyle="--", alpha=0.4)
@@ -1450,7 +1601,7 @@ def admin_dashboard():
         pending=pending,
         resolved=resolved,
         complaints=complaints,
-        
+
         page=page,
         total_pages=total_pages
     )
@@ -1490,7 +1641,7 @@ def edit(id):
 
 @app.route('/status/<int:id>', methods=['POST'])
 def update_status(id):
-    
+
     if session.get('role') != 'admin':
        return redirect(url_for('login'))
 
@@ -1587,14 +1738,14 @@ def complaint():
         description = request.form['description']
         location = request.form['location']
         photo=request.files['photo']
-        
+
         filename = ""
         if photo and photo.filename:
           filename = secure_filename(photo.filename)
           upload_folder = os.path.join(app.root_path, "static", "uploads")
-          os.makedirs(upload_folder, exist_ok=True) 
+          os.makedirs(upload_folder, exist_ok=True)
           photo.save(os.path.join(upload_folder, filename))
-                
+
         email=session['user']
         created_at = datetime.now().strftime("%d-%m-%Y %H:%M")
 
@@ -1602,15 +1753,15 @@ def complaint():
         print("Description:", description)
         conn = get_db_connection()
         cursor = conn.cursor()
-        
+
         cursor.execute("""
         INSERT INTO complaints (title, description,location,email,status,created_at,photo)
         VALUES (?, ?, ?, ?, ?, ?, ?)
         """, (title, description,location,email,"Pending",created_at,filename))
         conn.commit()
         conn.close()
-        
-        
+
+
 
         return redirect(url_for('dashboard'))
     return render_template('complaint.html')

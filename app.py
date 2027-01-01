@@ -287,6 +287,7 @@ def admin_login():
         if admin and check_password_hash(admin[4], password):
 
             if admin[5] == "admin":
+                session.clear()
 
                 session['user'] = email
                 session['fullname'] = admin[1]
@@ -887,30 +888,32 @@ def edit_profile():
 
 @app.route('/delete/<int:id>')
 def delete(id):
+
+    if 'user' not in session:
+        return redirect(url_for('login'))
+
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    if session['role'] == "admin":
+    if session.get('role') == "admin":
         cursor.execute("DELETE FROM complaints WHERE id=?", (id,))
     else:
         cursor.execute(
-        "DELETE FROM complaints WHERE id=? AND email=?",
-        (id, session['user'])
-     )
+            "DELETE FROM complaints WHERE id=? AND email=?",
+            (id, session['user'])
+        )
 
     conn.commit()
     conn.close()
 
-    if session['role'] == "admin":
-       return redirect('/admin-dashboard')
+    if session.get('role') == "admin":
+        return redirect('/admin-dashboard')
     else:
-       return redirect('/dashboard')
-
+        return redirect('/dashboard')
+    
 @app.route('/logout')
 def logout():
-    session.pop('user', None)
-    session.pop('fullname',None)
-    session.pop('role',None)
+    session.clear()
     return redirect(url_for('login'))
 
 @app.route('/change-password', methods=['GET', 'POST'])
@@ -1104,6 +1107,9 @@ def reset_password(email):
 
 @app.route('/export-pdf')
 def export_pdf():
+    
+    if session.get('role') != 'admin':
+        return redirect(url_for('login'))
     conn = get_db_connection()
     cursor = conn.cursor()
 
@@ -1142,6 +1148,9 @@ def export_pdf():
 
 @app.route('/export-excel')
 def export_excel():
+    
+    if session.get('role') != 'admin':
+        return redirect(url_for('login'))
 
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -1232,6 +1241,9 @@ def export_excel():
 @app.route('/delete-user/<int:id>')
 def delete_user(id):
 
+    if session.get('role') != 'admin':
+        return redirect(url_for('login'))
+
     conn = get_db_connection()
     cursor = conn.cursor()
 
@@ -1245,11 +1257,8 @@ def delete_user(id):
 @app.route('/users')
 def users():
 
-    if 'user' not in session:
-        return redirect(url_for('login'))
-
-    if session['role'] != 'admin':
-        return redirect(url_for('dashboard'))
+    if session.get('role') != 'admin':
+       return redirect(url_for('login'))
 
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -1304,11 +1313,9 @@ def complaints():
 @app.route('/admin-dashboard')
 def admin_dashboard():
 
-    if 'user' not in session:
-        return redirect(url_for('login'))
-
-    if session['role'] != 'admin':
-        return redirect(url_for('dashboard'))
+    
+    if session.get('role') != 'admin':
+       return redirect(url_for('login'))
 
     conn = get_db_connection()
     
@@ -1431,11 +1438,8 @@ def admin_dashboard():
 @app.route('/admin-profile')
 def admin_profile():
 
-    if 'user' not in session:
-        return redirect(url_for('login'))
-
-    if session['role'] != 'admin':
-        return redirect(url_for('dashboard'))
+    if session.get('role') != 'admin':
+       return redirect(url_for('login'))
 
     return render_template('admin_profile.html')
 
@@ -1466,6 +1470,9 @@ def edit(id):
 
 @app.route('/status/<int:id>', methods=['POST'])
 def update_status(id):
+    
+    if session.get('role') != 'admin':
+       return redirect(url_for('login'))
 
     status = request.form.get('status')
 

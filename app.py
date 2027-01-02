@@ -1,6 +1,7 @@
 from flask import Flask, render_template,request,redirect,url_for,session,flash
 import sqlite3
 import psycopg
+import redis
 import os
 import random
 import re
@@ -51,6 +52,13 @@ limiter = Limiter(
     app=app,
     storage_uri=os.getenv("RATELIMIT_STORAGE_URI"),
     default_limits=[]
+)
+
+redis_url = os.getenv("RATELIMIT_STORAGE_URI")
+
+redis_client = (
+    redis.from_url(redis_url, decode_responses=True)
+    if redis_url else None
 )
 
 # app.config["MAIL_SERVER"] = "smtp.gmail.com"
@@ -317,19 +325,38 @@ def admin_login():
 
                 session.clear()
 
-                session['pending_admin_id'] = admin[0]
-                session['pending_admin_email'] = admin[2]
-                session['pending_admin_name'] = admin[1]
-                session['admin_otp_hash'] = generate_password_hash(otp)
-                session['admin_otp_expiry'] = (
-                    datetime.now() + timedelta(minutes=5)
-                ).timestamp()
+                # Store OTP details in Valkey
+                otp_key = f"admin_otp:{secrets.token_urlsafe(32)}"
+
+                try:
+                    redis_client.hset(
+                        otp_key,
+                        mapping={
+                            "admin_id": str(admin[0]),
+                            "otp_hash": generate_password_hash(otp),
+                            "attempts": "0"
+                        }
+                    )
+
+                    redis_client.expire(otp_key, 300)
+
+                except Exception as e:
+                    print("ADMIN OTP STORAGE ERROR:", repr(e))
+
+                    return render_template(
+                        'admin_login.html',
+                        error="Security storage unavailable. Please try again."
+                    )
+
+                session['pending_admin_otp_key'] = otp_key
 
                 try:
                     send_admin_otp(admin[2], otp)
 
                 except Exception as e:
                     print("ADMIN OTP ERROR:", repr(e))
+
+                    redis_client.delete(otp_key)
                     session.clear()
 
                     return render_template(
@@ -468,7 +495,22 @@ Smart CMS Team
 @app.route('/verify-admin-otp', methods=['GET', 'POST'])
 def verify_admin_otp():
 
-    if not session.get('pending_admin_id'):
+    otp_key = session.get('pending_admin_otp_key')
+
+    if not otp_key:
+        return redirect(url_for('admin_login'))
+
+    try:
+        otp_data = redis_client.hgetall(otp_key)
+
+    except Exception as e:
+        print("ADMIN OTP STORAGE ERROR:", repr(e))
+        session.clear()
+
+        return redirect(url_for('admin_login'))
+
+    if not otp_data:
+        session.clear()
         return redirect(url_for('admin_login'))
 
     if request.method == 'POST':
@@ -482,35 +524,41 @@ def verify_admin_otp():
             )
 
         entered_otp = request.form.get('otp', '').strip()
-        expiry = session.get('admin_otp_expiry', 0)
 
-        if datetime.now().timestamp() > expiry:
-            session.clear()
-            return redirect(url_for('admin_login'))
-
-        attempts = session.get('admin_otp_attempts', 0)
-
-        if attempts >= 5:
-            session.clear()
-            return redirect(url_for('admin_login'))
-
-        otp_hash = session.get('admin_otp_hash', '')
+        attempts = int(otp_data.get('attempts', 0))
+        otp_hash = otp_data.get('otp_hash', '')
 
         if not entered_otp.isdigit() or len(entered_otp) != 6:
-            session['admin_otp_attempts'] = attempts + 1
+
+            attempts = redis_client.hincrby(otp_key, 'attempts', 1)
+
+            if attempts >= 5:
+                redis_client.delete(otp_key)
+                session.clear()
+
+                return redirect(url_for('admin_login'))
+
             return render_template(
                 'verify_admin_otp.html',
                 error="Please enter a valid 6-digit OTP."
             )
 
         if not check_password_hash(otp_hash, entered_otp):
-            session['admin_otp_attempts'] = attempts + 1
+
+            attempts = redis_client.hincrby(otp_key, 'attempts', 1)
+
+            if attempts >= 5:
+                redis_client.delete(otp_key)
+                session.clear()
+
+                return redirect(url_for('admin_login'))
+
             return render_template(
                 'verify_admin_otp.html',
                 error="Invalid OTP. Please try again."
             )
 
-        admin_id = session.get('pending_admin_id')
+        admin_id = otp_data.get('admin_id')
 
         conn = get_db_connection()
         cursor = conn.cursor()
@@ -524,8 +572,12 @@ def verify_admin_otp():
         conn.close()
 
         if not admin or admin[2] != 'admin':
+            redis_client.delete(otp_key)
             session.clear()
+
             return redirect(url_for('admin_login'))
+
+        redis_client.delete(otp_key)
 
         session.clear()
         session['user'] = admin[1]
